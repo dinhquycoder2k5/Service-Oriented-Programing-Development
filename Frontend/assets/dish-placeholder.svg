@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" role="img" aria-label="Dish placeholder">
+  <rect width="300" height="200" fill="#f4f0ea"/>
+  <g fill="none" stroke="#c9bfae" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="150" cy="102" r="46"/>
+    <circle cx="150" cy="102" r="30"/>
+    <path d="M96 44v34M104 44v34M112 44v34M104 78v58M204 44c18 0 22 22 22 40 0 10-6 14-14 14h-8"/>
+  </g>
+  <text x="150" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#a89c88" text-anchor="middle">FoodHub</text>
+</svg>
