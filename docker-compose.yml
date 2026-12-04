@@ -1,0 +1,94 @@
+name: foodhub
+
+x-service-environment: &service-environment
+  EUREKA_URI: http://eureka:8761/eureka/
+  DB_HOST: mysql
+  DB_USERNAME: root
+  DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+
+x-service-dependencies: &service-dependencies
+  mysql:
+    condition: service_healthy
+  eureka:
+    condition: service_started
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  eureka:
+    build: ./Backend/eureka_server
+    environment:
+      EUREKA_HOSTNAME: eureka
+    ports:
+      - "8761:8761"
+
+  gateway:
+    build: ./Backend/gateway
+    environment: *service-environment
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka:
+        condition: service_started
+
+  auth-service:
+    build: ./Backend/auth_service
+    environment:
+      <<: *service-environment
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-key-foodhub-2025}
+    depends_on: *service-dependencies
+
+  customer-service:
+    build: ./Backend/customer_service
+    environment: *service-environment
+    depends_on: *service-dependencies
+
+  restaurant-service:
+    build: ./Backend/restaurent_service
+    environment: *service-environment
+    depends_on: *service-dependencies
+
+  order-service:
+    build: ./Backend/order_service
+    environment: *service-environment
+    depends_on: *service-dependencies
+
+  payment-service:
+    build: ./Backend/payment_service
+    environment:
+      <<: *service-environment
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_URL: ${VNPAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://localhost:8080/api/v1/payments/vnpay-return}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5500}
+    depends_on: *service-dependencies
+
+  delivery-service:
+    build: ./Backend/delivery_service
+    environment: *service-environment
+    depends_on: *service-dependencies
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "5500:80"
+    volumes:
+      - ./Frontend:/usr/share/nginx/html:ro
+    depends_on:
+      gateway:
+        condition: service_started
+
+volumes:
+  mysql-data:
